@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WORDSTAG - VOCALOO Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: #f0f4f8;
+            transition: background 0.5s ease;
+        }
+
+        .header-font { font-family: 'Fredoka One', cursive; }
+
+        .letter-active {
+            color: #ff4757;
+            transform: scale(1.3);
+            display: inline-block;
+            transition: all 0.2s;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #emoji-display {
+            font-size: clamp(5rem, 15vh, 8rem);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .brand-word { color: #2d3436; }
+        .brand-tag { color: #0984e3; }
+        .group-name { letter-spacing: 0.5rem; color: #636e72; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 md:p-4">
+
+    <div class="text-center mb-4 mt-2">
+        <h1 class="header-font text-4xl md:text-6xl">
+            <span class="brand-word">WORDS</span><span class="brand-tag">TAG</span>
+        </h1>
+        <p class="group-name font-bold text-xs uppercase tracking-[0.5rem] ml-2">VOCALOO</p>
+    </div>
+
+    <div id="status-bar" class="fixed top-2 left-4 right-4 flex justify-between items-center z-50 pointer-events-none">
+        <button id="connect-btn" class="pointer-events-auto bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-full shadow-lg text-sm transition-all flex items-center gap-2 font-bold">
+            <i class="fas fa-plug"></i> CONNECT
+        </button>
+        <div id="connection-indicator" class="bg-red-500 text-white px-3 py-1 rounded-full text-[10px] font-bold shadow-md uppercase">
+            Not Connected
+        </div>
+    </div>
+
+    <main class="w-full max-w-xl glass rounded-[30px] p-8 shadow-xl flex flex-col items-center relative">
+        
+        <div id="category-badge" class="absolute -top-4 bg-white px-6 py-1 rounded-full shadow-md text-sm font-bold border-2 border-blue-100 uppercase tracking-widest hidden text-blue-500">
+            Category
+        </div>
+
+        <div class="text-center mb-8 w-full">
+            <div id="emoji-display" class="mb-2">👋</div>
+            <h1 id="word-title" class="header-font text-4xl md:text-5xl text-gray-800 tracking-wide uppercase">Hello!</h1>
+            <div id="spelling-display" class="text-3xl text-blue-400 font-bold tracking-[0.3rem] h-12 mt-1"></div>
+        </div>
+
+        <div class="w-full border-t pt-6 border-gray-100">
+            <div class="space-y-4 max-w-xs mx-auto">
+                <label class="font-bold text-gray-600 flex justify-between text-sm uppercase tracking-wider">
+                    <span>Voice Speed</span>
+                    <span id="speed-label" class="text-blue-500 font-bold">1.0x</span>
+                </label>
+                <input type="range" id="speed-slider" min="0.5" max="1.5" step="0.1" value="1.0" 
+                       class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                <div class="flex justify-between text-[10px] font-bold text-gray-400 uppercase">
+                    <span>Slow</span>
+                    <span>Normal</span>
+                    <span>Fast</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="mt-4 text-center text-gray-400 font-bold uppercase tracking-widest text-[10px]">
+        Innovation by <span class="text-blue-500">Group VOCALOO</span>
+    </div>
+
+    <script>
+        const wordstagData = {
+            "53 5B E7 FE 74 00 01": { type: "master", name: "Animals", emoji: "🦁", color: "#d1fae5" },
+            "53 63 E7 FE 74 00 01": { type: "master", name: "Fruits", emoji: "🍎", color: "#ffedd5" },
+            "53 54 EA FE 74 00 01": { type: "master", name: "Foods", emoji: "🍕", color: "#fef2f2" },
+            "53 6A E7 FE 74 00 01": { type: "word", name: "Spider", emoji: "🕷️", cat: "Animals" },
+            "53 65 E7 FE 74 00 01": { type: "word", name: "Frog", emoji: "🐸", cat: "Animals" },
+            "53 64 E7 FE 74 00 01": { type: "word", name: "Lizard", emoji: "🦎", cat: "Animals" },
+            "53 55 E7 FE 74 00 01": { type: "word", name: "Hamster", emoji: "🐹", cat: "Animals" },
+            "53 5A E7 FE 74 00 01": { type: "word", name: "Elephant", emoji: "🐘", cat: "Animals" },
+            "53 62 E7 FE 74 00 01": { type: "word", name: "Banana", emoji: "🍌", cat: "Fruits" },
+            "53 5D E7 FE 74 00 01": { type: "word", name: "Orange", emoji: "🍊", cat: "Fruits" },
+            "53 5C E7 FE 74 00 01": { type: "word", name: "Apple", emoji: "🍎", cat: "Fruits" },
+            "53 5D EA FE 74 00 01": { type: "word", name: "Carrot", emoji: "🥕", cat: "Fruits" },
+            "53 44 EA FE 74 00 01": { type: "word", name: "Watermelon", emoji: "🍉", cat: "Fruits" },
+            "53 52 EA FE 74 00 01": { type: "word", name: "Chicken", emoji: "🍗", cat: "Foods" },
+            "53 55 EA FE 74 00 01": { type: "word", name: "Fish", emoji: "🐟", cat: "Foods" },
+            "53 4A EA FE 74 00 01": { type: "word", name: "Pizza", emoji: "🍕", cat: "Foods" },
+            "53 43 EA FE 74 00 01": { type: "word", name: "Cake", emoji: "🍰", cat: "Foods" },
+            "53 42 EA FE 74 00 01": { type: "word", name: "Cheese", emoji: "🧀", cat: "Foods" },
+            "53 95 82 76 13 00 01": { type: "teacher", name: "Mr. Suhairi", emoji: "👨‍🏫" },
+            "53 4C EA FE 74 00 01": { type: "teacher", name: "Mr. Azim", emoji: "👨‍🏫" },
+            "53 4B EA FE 74 00 01": { type: "teacher", name: "Mr. Hanif", emoji: "👨‍🏫" }
+        };
+
+        let isSpeaking = false;
+        let port;
+        let reader;
+
+        const synth = window.speechSynthesis;
+        const emojiDisplay = document.getElementById('emoji-display');
+        const wordTitle = document.getElementById('word-title');
+        const spellingDisplay = document.getElementById('spelling-display');
+        const categoryBadge = document.getElementById('category-badge');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedLabel = document.getElementById('speed-label');
+
+        speedSlider.addEventListener('input', () => {
+            speedLabel.innerText = `${speedSlider.value}x`;
+        });
+
+        document.getElementById('connect-btn').addEventListener('click', async () => {
+            try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 9600 });
+                document.getElementById('connection-indicator').innerText = "CONNECTED";
+                document.getElementById('connection-indicator').classList.replace('bg-red-500', 'bg-green-500');
+                readSerial();
+            } catch (err) { console.error(err); }
+        });
+
+        async function readSerial() {
+            const decoder = new TextDecoderStream();
+            port.readable.pipeTo(decoder.writable);
+            reader = decoder.readable.getReader();
+            let buffer = "";
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += value;
+                if (buffer.includes("\n")) {
+                    processTag(buffer.trim());
+                    buffer = "";
+                }
+            }
+        }
+
+        function processTag(id) {
+            const data = wordstagData[id];
+            if (!data || isSpeaking) return;
+
+            if (data.type === "master") {
+                spellingDisplay.innerHTML = ""; 
+                document.body.style.backgroundColor = data.color;
+                categoryBadge.innerText = data.name;
+                categoryBadge.classList.remove('hidden');
+                emojiDisplay.innerText = data.emoji;
+                wordTitle.innerText = data.name;
+                speak(`Let's learn about ${data.name}`);
+            } else if (data.type === "teacher") {
+                emojiDisplay.innerText = data.emoji;
+                wordTitle.innerText = "Welcome!";
+                spellingDisplay.innerHTML = "";
+                speak(`Welcome ${data.name}`);
+            } else {
+                handleWordCard(data);
+            }
+        }
+
+        async function handleWordCard(data) {
+            isSpeaking = true;
+            emojiDisplay.innerText = data.emoji;
+            wordTitle.innerText = data.name;
+            spellingDisplay.innerHTML = data.name.split('').map(c => `<span>${c}</span>`).join('');
+            
+            await speak(data.name);
+            
+            const spans = spellingDisplay.querySelectorAll('span');
+            for(let i=0; i<spans.length; i++) {
+                spans[i].classList.add('letter-active');
+                const currentSliderVal = parseFloat(speedSlider.value);
+                const spellingRate = Math.max(0.4, currentSliderVal - 0.4);
+                await speak(data.name[i], true, spellingRate);
+                spans[i].classList.remove('letter-active');
+            }
+            
+            await speak(data.name);
+            isSpeaking = false;
+        }
+
+        function speak(text, isSpelling = false, customRate = null) {
+            return new Promise(res => {
+                synth.cancel();
+                const ut = new SpeechSynthesisUtterance(text);
+                const currentSliderValue = parseFloat(speedSlider.value);
+                ut.rate = isSpelling ? (customRate || 0.5) : currentSliderValue;
+                ut.pitch = 1.0; 
+                ut.volume = 1.0;
+                ut.onend = res;
+                ut.onerror = res;
+                synth.speak(ut);
+            });
+        }
+    </script>
+</body>
+</html>
